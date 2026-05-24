@@ -246,11 +246,12 @@ ZRom::ZRom(std::string romPath)
 		break;
 	}
 
-	auto path = StringHelper::Sprintf("%s/%s", Globals::Instance->fileListPath.string().c_str(), version.listPath.c_str());
+	auto path = StringHelper::Sprintf("%s/%s", Globals::Instance->fileListPath.string().c_str(),
+	                                  version.listPath.c_str());
 	auto txt = DiskFile::ReadAllText(path);
 	std::vector<std::string> lines = StringHelper::Split(txt, "\n");
 
-    std::vector<uint8_t> decompressedData(1);
+	std::vector<uint8_t> decompressedData(1);
 
 	for (unsigned int i = 0; i < lines.size(); i++)
 	{
@@ -262,11 +263,11 @@ ZRom::ZRom(std::string romPath)
 		const int virtEnd = BitConverter::ToInt32BE(romData, romOffset + 4);
 		const int physStart = BitConverter::ToInt32BE(romData, romOffset + 8);
 		const int physEnd = BitConverter::ToInt32BE(romData, romOffset + 12);
-			// File Deleted
-		if (physEnd == 0xFFFFFFFF && physStart == 0xFFFFFFFF)
+		// File Deleted
+		if ((uint32_t)physEnd == 0xFFFFFFFFu && (uint32_t)physStart == 0xFFFFFFFFu)
 		{
 			// MM has some other checks that we might need to do
-			//if (virtEnd - virtStart == 0)
+			// if (virtEnd - virtStart == 0)
 			continue;
 		}
 
@@ -306,9 +307,9 @@ ZRom::ZRom(std::string romPath)
 		}
 		else if (yarCompressed)
 		{
-			//int decSize = virtEnd - virtStart;
+			// int decSize = virtEnd - virtStart;
 			decompressedData = std::vector<uint8_t>();
-			decompressedData.resize(1024*1024); //TODO FIX THIS PLEASE
+			decompressedData.resize(1024 * 1024);  // TODO FIX THIS PLEASE
 			yaz0_decodeYarArchive(outData.data(), decompressedData.data(), size);
 			files[lines[i]] = decompressedData;
 		}

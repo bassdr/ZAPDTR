@@ -75,7 +75,9 @@ Declaration* ZActorList::DeclareVar(const std::string& prefix, const std::string
 	Declaration* decl =
 		parent->AddDeclarationArray(rawDataIndex, GetDeclarationAlignment(), GetRawDataSize(),
 	                                GetSourceTypeName(), name, GetActorListArraySize(), bodyStr);
-	decl->staticConf = staticConf;
+
+	if (decl != nullptr)
+		decl->staticConf = staticConf;
 
 	return decl;
 }

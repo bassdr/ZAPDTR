@@ -39,7 +39,9 @@ Declaration* ZString::DeclareVar(const std::string& prefix, const std::string& b
 	Declaration* decl =
 		parent->AddDeclarationArray(rawDataIndex, GetDeclarationAlignment(), GetRawDataSize(),
 	                                GetSourceTypeName(), auxName, 0, bodyStr);
-	decl->staticConf = staticConf;
+
+	if (decl != nullptr)
+		decl->staticConf = staticConf;
 	return decl;
 }
 
@@ -48,7 +50,8 @@ std::string ZString::GetBodySourceCode() const
 	return StringHelper::Sprintf("\t\"%s\"", strData.data());
 }
 
-std::string ZString::GetSourceOutputHeader([[maybe_unused]] const std::string& prefix, std::set<std::string> *nameSet)
+std::string ZString::GetSourceOutputHeader([[maybe_unused]] const std::string& prefix,
+                                           std::set<std::string>* nameSet)
 {
 	return StringHelper::Sprintf("#define %s_macro \"%s\"", name.c_str(), strData.data());
 }

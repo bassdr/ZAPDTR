@@ -360,7 +360,9 @@ Declaration* ZCutscene::DeclareVar(const std::string& prefix, const std::string&
 	Declaration* decl =
 		parent->AddDeclarationArray(rawDataIndex, GetDeclarationAlignment(), GetRawDataSize(),
 	                                GetSourceTypeName(), auxName, 0, bodyStr);
-	decl->staticConf = staticConf;
+
+	if (decl != nullptr)
+		decl->staticConf = staticConf;
 	return decl;
 }
 

@@ -16,7 +16,6 @@
 #include "WarningHandler.h"
 #include "gfxd.h"
 
-
 #define G_MDSFT_ALPHACOMPARE 0
 #define G_MDSFT_ZSRCSEL 2
 #define G_MDSFT_RENDERMODE 3
@@ -192,7 +191,8 @@ void ZDisplayList::ExtractWithXML(tinyxml2::XMLElement* reader, uint32_t nRawDat
 	}
 
 	Declaration* decl = DeclareVar("", "");
-	decl->declaredInXml = true;
+	if (decl != nullptr)
+		decl->declaredInXml = true;
 }
 
 void ZDisplayList::ExtractFromBinary(uint32_t nRawDataIndex, int32_t rawDataSize)
@@ -228,8 +228,12 @@ Declaration* ZDisplayList::DeclareVar([[maybe_unused]] const std::string& prefix
 	Declaration* decl =
 		parent->AddDeclarationArray(rawDataIndex, GetDeclarationAlignment(), GetRawDataSize(),
 	                                GetSourceTypeName(), name, numInstructions, bodyStr);
-	decl->isExternal = true;
-	decl->staticConf = staticConf;
+
+	if (decl != nullptr)
+	{
+		decl->isExternal = true;
+		decl->staticConf = staticConf;
+	}
 	return decl;
 }
 
@@ -1768,7 +1772,7 @@ static int32_t GfxdCallback_Vtx(uint32_t seg, int32_t count)
 
 			if (self->GetName() == "gSunDL")
 			{
-				for (auto& vtx: vtxList)
+				for (auto& vtx : vtxList)
 				{
 					vtx.t = (((vtx.t >> 5) - 1) / 2) << 5;
 				}
@@ -1846,8 +1850,8 @@ static int32_t GfxdCallback_DisplayList(uint32_t seg)
 	uint32_t dListSegNum = GETSEGNUM(seg);
 
 	std::string dListName = "";
-	bool addressFound =
-		Globals::Instance->GetSegmentedPtrName(seg, self->parent, "Gfx", dListName, false, self->parent->workerID);
+	bool addressFound = Globals::Instance->GetSegmentedPtrName(seg, self->parent, "Gfx", dListName,
+	                                                           false, self->parent->workerID);
 
 	if (!addressFound)
 	{
@@ -1878,8 +1882,8 @@ static int32_t GfxdCallback_Matrix(uint32_t seg)
 	std::string mtxName;
 	ZDisplayList* self = static_cast<ZDisplayList*>(gfxd_udata_get());
 
-	bool addressFound =
-		Globals::Instance->GetSegmentedPtrName(seg, self->parent, "Mtx", mtxName, false, self->parent->workerID);
+	bool addressFound = Globals::Instance->GetSegmentedPtrName(seg, self->parent, "Mtx", mtxName,
+	                                                           false, self->parent->workerID);
 
 	if (!addressFound)
 	{
@@ -1964,18 +1968,18 @@ void ZDisplayList::DeclareReferences(const std::string& prefix)
 
 			/*for (auto vtx : item.second)
 			{
-				ZVtx* nVtx = new ZVtx(vtx.parent);
-				nVtx->x = vtx.x;
-				nVtx->y = vtx.y;
-				nVtx->z = vtx.z;
-				nVtx->flag = vtx.flag;
-				nVtx->s = vtx.s;
-				nVtx->t = vtx.t;
-				nVtx->r = vtx.r;
-				nVtx->g = vtx.g;
-				nVtx->b = vtx.b;
-				nVtx->a = vtx.a;
-				decl->vertexHack.push_back(nVtx);
+			    ZVtx* nVtx = new ZVtx(vtx.parent);
+			    nVtx->x = vtx.x;
+			    nVtx->y = vtx.y;
+			    nVtx->z = vtx.z;
+			    nVtx->flag = vtx.flag;
+			    nVtx->s = vtx.s;
+			    nVtx->t = vtx.t;
+			    nVtx->r = vtx.r;
+			    nVtx->g = vtx.g;
+			    nVtx->b = vtx.b;
+			    nVtx->a = vtx.a;
+			    decl->vertexHack.push_back(nVtx);
 			}*/
 
 			decl->isExternal = true;
@@ -2023,15 +2027,15 @@ void ZDisplayList::DeclareReferences(const std::string& prefix)
 		{
 			auto& item = vertices[vtxKeys[i]];
 
-			//std::string declaration;
+			// std::string declaration;
 
-			//for (auto& vtx : item)
-				//declaration += StringHelper::Sprintf("\t%s,\n", vtx.GetBodySourceCode().c_str());
+			// for (auto& vtx : item)
+			// declaration += StringHelper::Sprintf("\t%s,\n", vtx.GetBodySourceCode().c_str());
 
 			// Ensure there's always a trailing line feed to prevent dumb warnings.
 			// Please don't remove this line, unless you somehow made a way to prevent
 			// that warning when building the OoT repo.
-			//declaration += "\n";
+			// declaration += "\n";
 
 			if (parent != nullptr)
 			{

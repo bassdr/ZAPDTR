@@ -139,7 +139,8 @@ Declaration* ZBackground::DeclareVar(const std::string& prefix,
 		decl->forceArrayCnt = true;
 	}
 
-	decl->staticConf = staticConf;
+	if (decl != nullptr)
+		decl->staticConf = staticConf;
 	return decl;
 }
 

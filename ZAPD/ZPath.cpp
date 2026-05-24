@@ -68,7 +68,9 @@ Declaration* ZPath::DeclareVar(const std::string& prefix, const std::string& bod
 	Declaration* decl =
 		parent->AddDeclarationArray(rawDataIndex, GetDeclarationAlignment(), GetRawDataSize(),
 	                                GetSourceTypeName(), name, pathways.size(), bodyStr);
-	decl->staticConf = staticConf;
+
+	if (decl != nullptr)
+		decl->staticConf = staticConf;
 	return decl;
 }
 
@@ -180,7 +182,8 @@ std::string PathwayEntry::GetBodySourceCode() const
 {
 	std::string declaration;
 	std::string listName;
-	Globals::Instance->GetSegmentedPtrName(listSegmentAddress, parent, "Vec3s", listName, parent->workerID);
+	Globals::Instance->GetSegmentedPtrName(listSegmentAddress, parent, "Vec3s", listName,
+	                                       parent->workerID);
 
 	if (Globals::Instance->game == ZGame::MM_RETAIL)
 		declaration +=

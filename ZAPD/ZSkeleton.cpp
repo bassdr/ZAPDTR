@@ -352,7 +352,9 @@ Declaration* ZLimbTable::DeclareVar(const std::string& prefix, const std::string
 	Declaration* decl =
 		parent->AddDeclarationArray(rawDataIndex, GetDeclarationAlignment(), GetRawDataSize(),
 	                                GetSourceTypeName(), auxName, limbsAddresses.size(), bodyStr);
-	decl->staticConf = staticConf;
+
+	if (decl != nullptr)
+		decl->staticConf = staticConf;
 	return decl;
 }
 
@@ -381,7 +383,8 @@ std::string ZLimbTable::GetBodySourceCode() const
 	return body;
 }
 
-std::string ZLimbTable::GetSourceOutputHeader([[maybe_unused]] const std::string& prefix, std::set<std::string>* nameSet)
+std::string ZLimbTable::GetSourceOutputHeader([[maybe_unused]] const std::string& prefix,
+                                              std::set<std::string>* nameSet)
 {
 	if (limbNoneName == "" || limbMaxName == "" || enumName == "")
 	{

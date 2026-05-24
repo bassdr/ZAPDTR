@@ -658,7 +658,7 @@ float ZTexture::GetPixelMultiplyer() const
 	case TextureType::RGBA32bpp:
 		return 4;
 	default:
-		return -1;
+		return 0;
 	}
 }
 
@@ -747,7 +747,7 @@ void ZTexture::Save(const fs::path& outFolder)
 	if (Globals::Instance->outputCrc)
 	{
 		DiskFile::WriteAllText((Globals::Instance->outputPath / (outName + ".txt")).string(),
-		                   StringHelper::Sprintf("%08lX", hash));
+		                       StringHelper::Sprintf("%08lX", hash));
 	}
 
 	// Do not save png files if we're making an OTR file. They're not needed...
@@ -787,8 +787,8 @@ Declaration* ZTexture::DeclareVar(const std::string& prefix,
 	std::string auxOutName = outName;
 	std::string incStr;
 
-	//if (Globals::Instance->otrMode)
-		//return nullptr;
+	// if (Globals::Instance->otrMode)
+	// return nullptr;
 
 	if (auxName == "")
 		auxName = GetDefaultName(prefix);
@@ -839,7 +839,9 @@ Declaration* ZTexture::DeclareVar(const std::string& prefix,
 		                                          GetSourceTypeName(), auxName,
 		                                          GetRawDataSize() / texSizeDivisor);
 	}
-	decl->staticConf = staticConf;
+
+	if (decl != nullptr)
+		decl->staticConf = staticConf;
 	return decl;
 }
 
@@ -855,20 +857,23 @@ std::string ZTexture::GetBodySourceCode() const
 			if (i % 32 == 0)
 				sourceOutput += "    ";
 			if (dWordAligned)
-				sourceOutput +=
-					StringHelper::Sprintf("0x%016llX, ", BitConverter::ToUInt64BE(textureDataRaw, i));
+				sourceOutput += StringHelper::Sprintf("0x%016llX, ",
+				                                      BitConverter::ToUInt64BE(textureDataRaw, i));
 			else
-				sourceOutput +=
-					StringHelper::Sprintf("0x%08llX, ", BitConverter::ToUInt32BE(textureDataRaw, i));
+				sourceOutput += StringHelper::Sprintf("0x%08llX, ",
+				                                      BitConverter::ToUInt32BE(textureDataRaw, i));
 			if (i % 32 == 24)
-				sourceOutput += StringHelper::Sprintf(" // 0x%06X \n", rawDataIndex + ((i / 32) * 32));
+				sourceOutput +=
+					StringHelper::Sprintf(" // 0x%06X \n", rawDataIndex + ((i / 32) * 32));
 		}
 
 		// Ensure there's always a trailing line feed to prevent dumb warnings.
 		// Please don't remove this line, unless you somehow made a way to prevent
 		// that warning when building the OoT repo.
 		sourceOutput += "\n";
-	} else if (Globals::Instance->buildRawTexture) {
+	}
+	else if (Globals::Instance->buildRawTexture)
+	{
 		sourceOutput += std::string(textureDataRaw.begin(), textureDataRaw.end());
 	}
 
@@ -877,8 +882,8 @@ std::string ZTexture::GetBodySourceCode() const
 
 std::string ZTexture::GetHeaderDefines() const
 {
-	// OTRTODO add to LUS
-	#if 0
+// OTRTODO add to LUS
+#if 0
 	std::string definePrefix = StringHelper::camelCaseTo_SCREAMING_SNAKE_CASE(name.c_str(), true);
 	std::string ret = StringHelper::Sprintf("#define %s_WIDTH %d\n", definePrefix.c_str(), width);
 
@@ -886,7 +891,7 @@ std::string ZTexture::GetHeaderDefines() const
 	ret += StringHelper::Sprintf("#define %s_SIZE 0x%zX\n", definePrefix.c_str(), GetRawDataSize());
 
 	return ret;
-	#endif
+#endif
 	return "";
 }
 
@@ -907,10 +912,13 @@ std::string ZTexture::GetSourceTypeName() const
 
 void ZTexture::CalcHash()
 {
-	//if (hash == 0)
+	// if (hash == 0)
 	{
 		const auto& parentRawData = parent->GetRawData();
-		hash = CRC32B(parentRawData.data() + rawDataIndex, GetRawDataSize());
+		auto size = parentRawData.size() > rawDataIndex ?
+		                std::min(parentRawData.size() - rawDataIndex, GetRawDataSize()) :
+		                0;
+		hash = CRC32B(parentRawData.data() + rawDataIndex, size);
 	}
 }
 

@@ -4,11 +4,11 @@
 #include <stdio.h>
 #include <string.h>
 #ifdef _WIN32
-# include <io.h>
-# define read _read
-# define write _write
+#include <io.h>
+#define read _read
+#define write _write
 #else
-# include <unistd.h>
+#include <unistd.h>
 #endif
 #include "gbi.h"
 #include "gfxd.h"
@@ -16,7 +16,7 @@
 
 static TLOCAL struct gfxd_state state;
 
-static int buffer_input_fn(void *buf, int count)
+static int buffer_input_fn(void* buf, int count)
 {
 	if (count > config.input_buf_size)
 		count = config.input_buf_size;
@@ -26,7 +26,7 @@ static int buffer_input_fn(void *buf, int count)
 	return count;
 }
 
-static int buffer_output_fn(const char *buf, int count)
+static int buffer_output_fn(const char* buf, int count)
 {
 	if (count > config.output_buf_size)
 		count = config.output_buf_size;
@@ -36,21 +36,21 @@ static int buffer_output_fn(const char *buf, int count)
 	return count;
 }
 
-static int fd_input_fn(void *buf, int count)
+static int fd_input_fn(void* buf, int count)
 {
 	return read(config.input_fd, buf, count);
 }
 
-static int fd_output_fn(const char *buf, int count)
+static int fd_output_fn(const char* buf, int count)
 {
 	return write(config.output_fd, buf, count);
 }
 
-static void swap_words(Gfx *gfx)
+static void swap_words(Gfx* gfx)
 {
 	uint8_t b[8];
-	uint8_t *pw = (void *) gfx;
-	uint8_t *pb = b;
+	uint8_t* pw = (void*)gfx;
+	uint8_t* pb = b;
 
 	int endian = config.endian;
 	int wordsize = config.wordsize;
@@ -61,41 +61,41 @@ static void swap_words(Gfx *gfx)
 		{
 			switch (wordsize)
 			{
-				case 1:
-				{
-					uint8_t w = *(uint8_t *) pw;
-					*pb++ = w >> 0;
-					break;
-				}
-				case 2:
-				{
-					uint16_t w = *(uint16_t *) pw;
-					*pb++ = w >> 8;
-					*pb++ = w >> 0;
-					break;
-				}
-				case 4:
-				{
-					uint32_t w = *(uint32_t *) pw;
-					*pb++ = w >> 24;
-					*pb++ = w >> 16;
-					*pb++ = w >> 8;
-					*pb++ = w >> 0;
-					break;
-				}
-				case 8:
-				{
-					uint64_t w = *(uint64_t *) pw;
-					*pb++ = w >> 56;
-					*pb++ = w >> 48;
-					*pb++ = w >> 40;
-					*pb++ = w >> 32;
-					*pb++ = w >> 24;
-					*pb++ = w >> 16;
-					*pb++ = w >> 8;
-					*pb++ = w >> 0;
-					break;
-				}
+			case 1:
+			{
+				uint8_t w = *(uint8_t*)pw;
+				*pb++ = w >> 0;
+				break;
+			}
+			case 2:
+			{
+				uint16_t w = *(uint16_t*)pw;
+				*pb++ = w >> 8;
+				*pb++ = w >> 0;
+				break;
+			}
+			case 4:
+			{
+				uint32_t w = *(uint32_t*)pw;
+				*pb++ = w >> 24;
+				*pb++ = w >> 16;
+				*pb++ = w >> 8;
+				*pb++ = w >> 0;
+				break;
+			}
+			case 8:
+			{
+				uint64_t w = *(uint64_t*)pw;
+				*pb++ = w >> 56;
+				*pb++ = w >> 48;
+				*pb++ = w >> 40;
+				*pb++ = w >> 32;
+				*pb++ = w >> 24;
+				*pb++ = w >> 16;
+				*pb++ = w >> 8;
+				*pb++ = w >> 0;
+				break;
+			}
 			}
 		}
 		else
@@ -111,14 +111,10 @@ static void swap_words(Gfx *gfx)
 		pw += wordsize;
 	}
 
-	gfx->hi = ((uint32_t) b[0] << 24)
-		| ((uint32_t) b[1] << 16)
-		| ((uint32_t) b[2] << 8)
-		| ((uint32_t) b[3] << 0);
-	gfx->lo = ((uint32_t) b[4] << 24)
-		| ((uint32_t) b[5] << 16)
-		| ((uint32_t) b[6] << 8)
-		| ((uint32_t) b[7] << 0);
+	gfx->hi = ((uint32_t)b[0] << 24) | ((uint32_t)b[1] << 16) | ((uint32_t)b[2] << 8) |
+	          ((uint32_t)b[3] << 0);
+	gfx->lo = ((uint32_t)b[4] << 24) | ((uint32_t)b[5] << 16) | ((uint32_t)b[6] << 8) |
+	          ((uint32_t)b[7] << 0);
 }
 
 static void get_more_input(void)
@@ -126,9 +122,9 @@ static void get_more_input(void)
 	if (state.end_input != 0)
 		return;
 
-	char *recv_buf = (void *) &state.gfx[0];
+	char* recv_buf = (void*)&state.gfx[0];
 
-	while (state.n_gfx < sizeof(state.gfx) / sizeof(state.gfx[0]))
+	while (state.n_gfx >= 0 && (size_t)state.n_gfx < sizeof(state.gfx) / sizeof(state.gfx[0]))
 	{
 		int n_read = sizeof(state.gfx) - state.n_byte;
 		n_read = config.input_fn(&recv_buf[state.n_byte], n_read);
@@ -136,10 +132,11 @@ static void get_more_input(void)
 			return;
 		state.n_byte += n_read;
 
-		while (state.n_gfx < state.n_byte / sizeof(Gfx))
+		while (state.n_gfx >= 0 && state.n_byte >= 0 &&
+		       (size_t)state.n_gfx < (size_t)state.n_byte / sizeof(Gfx))
 		{
 			Gfx gfx = state.gfx[state.n_gfx];
-			gfxd_macro_t *m = &state.macro[state.n_gfx];
+			gfxd_macro_t* m = &state.macro[state.n_gfx];
 
 			swap_words(&gfx);
 
@@ -158,7 +155,7 @@ static void get_more_input(void)
 
 static int32_t typed_arg_i(int type, int idx)
 {
-	const gfxd_value_t *v = gfxd_value_by_type(type, idx);
+	const gfxd_value_t* v = gfxd_value_by_type(type, idx);
 	if (v != NULL)
 		return v->i;
 	else
@@ -167,16 +164,14 @@ static int32_t typed_arg_i(int type, int idx)
 
 static uint32_t typed_arg_u(int type, int idx)
 {
-	const gfxd_value_t *v = gfxd_value_by_type(type, idx);
+	const gfxd_value_t* v = gfxd_value_by_type(type, idx);
 	if (v != NULL)
 		return v->u;
 	else
 		return 0;
 }
 
-
-TLOCAL struct gfxd_config config =
-{
+TLOCAL struct gfxd_config config = {
 	.ucode = NULL,
 	.endian = gfxd_endian_big,
 	.wordsize = 4,
@@ -215,14 +210,14 @@ TLOCAL struct gfxd_config config =
 	.dram_fn = NULL,
 };
 
-void gfxd_input_buffer(const void *buf, int size)
+void gfxd_input_buffer(const void* buf, int size)
 {
 	config.input_buf = buf;
 	config.input_buf_size = size;
 	config.input_fn = &buffer_input_fn;
 }
 
-void gfxd_output_buffer(char *buf, int size)
+void gfxd_output_buffer(char* buf, int size)
 {
 	config.output_buf = buf;
 	config.output_buf_size = size;
@@ -241,7 +236,7 @@ void gfxd_output_fd(int fd)
 	config.output_fn = &fd_output_fn;
 }
 
-void gfxd_input_callback(gfxd_input_fn_t *fn)
+void gfxd_input_callback(gfxd_input_fn_t* fn)
 {
 	if (fn != NULL)
 		config.input_fn = fn;
@@ -249,7 +244,7 @@ void gfxd_input_callback(gfxd_input_fn_t *fn)
 		gfxd_input_buffer(NULL, 0);
 }
 
-void gfxd_output_callback(gfxd_output_fn_t *fn)
+void gfxd_output_callback(gfxd_output_fn_t* fn)
 {
 	if (fn != NULL)
 		config.output_fn = fn;
@@ -257,7 +252,7 @@ void gfxd_output_callback(gfxd_output_fn_t *fn)
 		gfxd_output_buffer(NULL, 0);
 }
 
-void gfxd_macro_fn(gfxd_macro_fn_t *fn)
+void gfxd_macro_fn(gfxd_macro_fn_t* fn)
 {
 	if (fn != NULL)
 		config.macro_fn = fn;
@@ -265,7 +260,7 @@ void gfxd_macro_fn(gfxd_macro_fn_t *fn)
 		config.macro_fn = gfxd_macro_dflt;
 }
 
-void gfxd_arg_fn(gfxd_arg_fn_t *fn)
+void gfxd_arg_fn(gfxd_arg_fn_t* fn)
 {
 	if (fn != NULL)
 		config.arg_fn = fn;
@@ -273,17 +268,17 @@ void gfxd_arg_fn(gfxd_arg_fn_t *fn)
 		config.arg_fn = gfxd_arg_dflt;
 }
 
-int gfxd_write(const void *buf, int count)
+int gfxd_write(const void* buf, int count)
 {
 	return config.output_fn(buf, count);
 }
 
-int gfxd_puts(const char *str)
+int gfxd_puts(const char* str)
 {
 	return gfxd_write(str, strlen(str));
 }
 
-int gfxd_printf(const char *fmt, ...)
+int gfxd_printf(const char* fmt, ...)
 {
 	char s[256];
 
@@ -292,23 +287,23 @@ int gfxd_printf(const char *fmt, ...)
 	int n = vsnprintf(s, sizeof(s), fmt, arg);
 	va_end(arg);
 
-	if (n > sizeof(s) - 1)
+	if (n < 0 || (size_t)n >= sizeof(s))
 		n = sizeof(s) - 1;
 
 	return gfxd_write(s, n);
 }
 
-int gfxd_print_value(int type, const gfxd_value_t *value)
+int gfxd_print_value(int type, const gfxd_value_t* value)
 {
 	return config.ucode->arg_tbl[type].fn(value);
 }
 
 int gfxd_macro_dflt(void)
 {
-	gfxd_macro_t *m = &state.macro[0];
-	const gfxd_macro_type_t *t = &config.ucode->macro_tbl[m->id];
+	gfxd_macro_t* m = &state.macro[0];
+	const gfxd_macro_type_t* t = &config.ucode->macro_tbl[m->id];
 
-	const char *name = gfxd_macro_name();
+	const char* name = gfxd_macro_name();
 	if (name == NULL)
 	{
 		if (config.arg != NULL)
@@ -354,187 +349,158 @@ int gfxd_arg_callbacks(int arg_num)
 
 	switch (gfxd_arg_type(arg_num))
 	{
-		case gfxd_Tlut:
+	case gfxd_Tlut:
+	{
+		if (config.tlut_fn != NULL)
 		{
-			if (config.tlut_fn != NULL)
-			{
-				int32_t num;
-				if (id == gfxd_DPLoadTLUT_pal16)
-					num = 16;
-				else if (id == gfxd_DPLoadTLUT_pal256)
-					num = 256;
-				else
-					num = typed_arg_i(gfxd_Num, 0);
-				return config.tlut_fn(
-					typed_arg_u(gfxd_Tlut, 0),
-					typed_arg_i(gfxd_Pal, 0),
-					num);
-			}
-			break;
+			int32_t num;
+			if (id == gfxd_DPLoadTLUT_pal16)
+				num = 16;
+			else if (id == gfxd_DPLoadTLUT_pal256)
+				num = 256;
+			else
+				num = typed_arg_i(gfxd_Num, 0);
+			return config.tlut_fn(typed_arg_u(gfxd_Tlut, 0), typed_arg_i(gfxd_Pal, 0), num);
 		}
-		case gfxd_Timg:
+		break;
+	}
+	case gfxd_Timg:
+	{
+		if (config.timg_fn != NULL)
 		{
-			if (config.timg_fn != NULL)
-			{
-				int32_t siz = typed_arg_i(gfxd_Siz, 0);
-				if (siz == -1)
-					siz = G_IM_SIZ_4b;
-				return config.timg_fn(
-					typed_arg_u(gfxd_Timg, 0),
-					typed_arg_i(gfxd_Fmt, 0),
-					siz,
-					typed_arg_i(gfxd_Dim, 0),
-					typed_arg_i(gfxd_Dim, 1),
-					typed_arg_i(gfxd_Pal, 0));
-			}
-			break;
+			int32_t siz = typed_arg_i(gfxd_Siz, 0);
+			if (siz == -1)
+				siz = G_IM_SIZ_4b;
+			return config.timg_fn(typed_arg_u(gfxd_Timg, 0), typed_arg_i(gfxd_Fmt, 0), siz,
+			                      typed_arg_i(gfxd_Dim, 0), typed_arg_i(gfxd_Dim, 1),
+			                      typed_arg_i(gfxd_Pal, 0));
 		}
-		case gfxd_Cimg:
+		break;
+	}
+	case gfxd_Cimg:
+	{
+		if (config.cimg_fn != NULL)
 		{
-			if (config.cimg_fn != NULL)
-			{
-				return config.cimg_fn(
-					typed_arg_u(gfxd_Cimg, 0),
-					typed_arg_i(gfxd_Fmt, 0),
-					typed_arg_i(gfxd_Siz, 0),
-					typed_arg_i(gfxd_Dim, 0));
-			}
-			break;
+			return config.cimg_fn(typed_arg_u(gfxd_Cimg, 0), typed_arg_i(gfxd_Fmt, 0),
+			                      typed_arg_i(gfxd_Siz, 0), typed_arg_i(gfxd_Dim, 0));
 		}
-		case gfxd_Zimg:
+		break;
+	}
+	case gfxd_Zimg:
+	{
+		if (config.zimg_fn != NULL)
 		{
-			if (config.zimg_fn != NULL)
-			{
-				return config.zimg_fn(
-					typed_arg_u(gfxd_Zimg, 0));
-			}
-			break;
+			return config.zimg_fn(typed_arg_u(gfxd_Zimg, 0));
 		}
-		case gfxd_Dl:
+		break;
+	}
+	case gfxd_Dl:
+	{
+		if (config.dl_fn != NULL)
 		{
-			if (config.dl_fn != NULL)
-			{
-				return config.dl_fn(
-					typed_arg_u(gfxd_Dl, 0));
-			}
-			break;
+			return config.dl_fn(typed_arg_u(gfxd_Dl, 0));
 		}
-		case gfxd_Mtxptr:
+		break;
+	}
+	case gfxd_Mtxptr:
+	{
+		if (config.mtx_fn != NULL)
 		{
-			if (config.mtx_fn != NULL)
-			{
-				return config.mtx_fn(
-					typed_arg_u(gfxd_Mtxptr, 0));
-			}
-			break;
+			return config.mtx_fn(typed_arg_u(gfxd_Mtxptr, 0));
 		}
-		case gfxd_Lookatptr:
+		break;
+	}
+	case gfxd_Lookatptr:
+	{
+		if (config.lookat_fn != NULL)
 		{
-			if (config.lookat_fn != NULL)
-			{
-				int32_t num;
-				if (id == gfxd_SPLookAt)
-					num = 2;
-				else
-					num = 1;
-				return config.lookat_fn(
-					typed_arg_u(gfxd_Lookatptr, 0),
-					num);
-			}
-			break;
+			int32_t num;
+			if (id == gfxd_SPLookAt)
+				num = 2;
+			else
+				num = 1;
+			return config.lookat_fn(typed_arg_u(gfxd_Lookatptr, 0), num);
 		}
-		case gfxd_Lightptr:
+		break;
+	}
+	case gfxd_Lightptr:
+	{
+		if (config.light_fn != NULL)
 		{
-			if (config.light_fn != NULL)
-			{
-				int32_t num;
-				if (id == gfxd_SPSetLights1)
-					num = 1;
-				else if (id == gfxd_SPSetLights2)
-					num = 2;
-				else if (id == gfxd_SPSetLights3)
-					num = 3;
-				else if (id == gfxd_SPSetLights4)
-					num = 4;
-				else if (id == gfxd_SPSetLights5)
-					num = 5;
-				else if (id == gfxd_SPSetLights6)
-					num = 6;
-				else if (id == gfxd_SPSetLights7)
-					num = 7;
-				else
-					num = 1;
-				return config.light_fn(
-					typed_arg_u(gfxd_Lightptr, 0),
-					num);
-			}
-			break;
-			
+			int32_t num;
+			if (id == gfxd_SPSetLights1)
+				num = 1;
+			else if (id == gfxd_SPSetLights2)
+				num = 2;
+			else if (id == gfxd_SPSetLights3)
+				num = 3;
+			else if (id == gfxd_SPSetLights4)
+				num = 4;
+			else if (id == gfxd_SPSetLights5)
+				num = 5;
+			else if (id == gfxd_SPSetLights6)
+				num = 6;
+			else if (id == gfxd_SPSetLights7)
+				num = 7;
+			else
+				num = 1;
+			return config.light_fn(typed_arg_u(gfxd_Lightptr, 0), num);
 		}
-		case gfxd_Segptr:
+		break;
+	}
+	case gfxd_Segptr:
+	{
+		if (config.seg_fn != NULL)
 		{
-			if (config.seg_fn != NULL)
-			{
-				return config.seg_fn(
-					typed_arg_u(gfxd_Segptr, 0),
-					typed_arg_i(gfxd_Seg, 0));
-			}
-			break;
+			return config.seg_fn(typed_arg_u(gfxd_Segptr, 0), typed_arg_i(gfxd_Seg, 0));
 		}
-		case gfxd_Vtxptr:
+		break;
+	}
+	case gfxd_Vtxptr:
+	{
+		if (config.vtx_fn != NULL)
 		{
-			if (config.vtx_fn != NULL)
-			{
-				return config.vtx_fn(
-					typed_arg_u(gfxd_Vtxptr, 0),
-					typed_arg_i(gfxd_Num, 0));
-			}
-			break;
+			return config.vtx_fn(typed_arg_u(gfxd_Vtxptr, 0), typed_arg_i(gfxd_Num, 0));
 		}
-		case gfxd_Vpptr:
+		break;
+	}
+	case gfxd_Vpptr:
+	{
+		if (config.vp_fn != NULL)
 		{
-			if (config.vp_fn != NULL)
-			{
-				return config.vp_fn(
-					typed_arg_u(gfxd_Vpptr, 0));
-			}
-			break;
+			return config.vp_fn(typed_arg_u(gfxd_Vpptr, 0));
 		}
-		case gfxd_Uctext:
+		break;
+	}
+	case gfxd_Uctext:
+	{
+		if (config.uctext_fn != NULL)
 		{
-			if (config.uctext_fn != NULL)
-			{
-				return config.uctext_fn(
-					typed_arg_u(gfxd_Uctext, 0),
-					0x1000);
-			}
-			break;
+			return config.uctext_fn(typed_arg_u(gfxd_Uctext, 0), 0x1000);
 		}
-		case gfxd_Ucdata:
+		break;
+	}
+	case gfxd_Ucdata:
+	{
+		if (config.ucdata_fn != NULL)
 		{
-			if (config.ucdata_fn != NULL)
-			{
-				uint32_t size;
-				if (id == gfxd_SPLoadUcodeEx)
-					size = typed_arg_u(gfxd_Size, 0);
-				else
-					size = 0x800;
-				return config.ucdata_fn(
-					typed_arg_u(gfxd_Ucdata, 0),
-					size);
-			}
-			break;
+			uint32_t size;
+			if (id == gfxd_SPLoadUcodeEx)
+				size = typed_arg_u(gfxd_Size, 0);
+			else
+				size = 0x800;
+			return config.ucdata_fn(typed_arg_u(gfxd_Ucdata, 0), size);
 		}
-		case gfxd_Dram:
+		break;
+	}
+	case gfxd_Dram:
+	{
+		if (config.dram_fn != NULL)
 		{
-			if (config.dram_fn != NULL)
-			{
-				return config.dram_fn(
-					typed_arg_u(gfxd_Dram, 0),
-					typed_arg_u(gfxd_Size, 0));
-			}
-			break;
+			return config.dram_fn(typed_arg_u(gfxd_Dram, 0), typed_arg_u(gfxd_Size, 0));
 		}
+		break;
+	}
 	}
 
 	return 0;
@@ -544,78 +510,78 @@ void gfxd_arg_dflt(int arg_num)
 {
 	if (gfxd_arg_callbacks(arg_num) == 0)
 	{
-		gfxd_arg_t *a = &state.macro[0].arg[arg_num];
+		gfxd_arg_t* a = &state.macro[0].arg[arg_num];
 
 		gfxd_print_value(a->type, &a->value);
 	}
 }
 
-void gfxd_tlut_callback(gfxd_tlut_fn_t *fn)
+void gfxd_tlut_callback(gfxd_tlut_fn_t* fn)
 {
 	config.tlut_fn = fn;
 }
 
-void gfxd_timg_callback(gfxd_timg_fn_t *fn)
+void gfxd_timg_callback(gfxd_timg_fn_t* fn)
 {
 	config.timg_fn = fn;
 }
 
-void gfxd_cimg_callback(gfxd_cimg_fn_t *fn)
+void gfxd_cimg_callback(gfxd_cimg_fn_t* fn)
 {
 	config.cimg_fn = fn;
 }
 
-void gfxd_zimg_callback(gfxd_zimg_fn_t *fn)
+void gfxd_zimg_callback(gfxd_zimg_fn_t* fn)
 {
 	config.zimg_fn = fn;
 }
 
-void gfxd_dl_callback(gfxd_dl_fn_t *fn)
+void gfxd_dl_callback(gfxd_dl_fn_t* fn)
 {
 	config.dl_fn = fn;
 }
 
-void gfxd_mtx_callback(gfxd_mtx_fn_t *fn)
+void gfxd_mtx_callback(gfxd_mtx_fn_t* fn)
 {
 	config.mtx_fn = fn;
 }
 
-void gfxd_lookat_callback(gfxd_lookat_fn_t *fn)
+void gfxd_lookat_callback(gfxd_lookat_fn_t* fn)
 {
 	config.lookat_fn = fn;
 }
 
-void gfxd_light_callback(gfxd_light_fn_t *fn)
+void gfxd_light_callback(gfxd_light_fn_t* fn)
 {
 	config.light_fn = fn;
 }
 
-void gfxd_seg_callback(gfxd_seg_fn_t *fn)
+void gfxd_seg_callback(gfxd_seg_fn_t* fn)
 {
 	config.seg_fn = fn;
 }
 
-void gfxd_vtx_callback(gfxd_vtx_fn_t *fn)
+void gfxd_vtx_callback(gfxd_vtx_fn_t* fn)
 {
 	config.vtx_fn = fn;
 }
 
-void gfxd_vp_callback(gfxd_vp_fn_t *fn)
+void gfxd_vp_callback(gfxd_vp_fn_t* fn)
 {
 	config.vp_fn = fn;
 }
 
-void gfxd_uctext_callback(gfxd_uctext_fn_t *fn)
+void gfxd_uctext_callback(gfxd_uctext_fn_t* fn)
 {
 	config.uctext_fn = fn;
 }
 
-void gfxd_ucdata_callback(gfxd_ucdata_fn_t *fn)
+void gfxd_ucdata_callback(gfxd_ucdata_fn_t* fn)
 {
 	config.ucdata_fn = fn;
 }
 
-void gfxd_dram_callback(gfxd_dram_fn_t *fn)
+void gfxd_dram_callback(gfxd_dram_fn_t* fn)
 {
 	config.dram_fn = fn;
 }
@@ -631,7 +597,7 @@ void gfxd_endian(int endian, int wordsize)
 	config.wordsize = wordsize;
 }
 
-void gfxd_dynamic(const char *arg)
+void gfxd_dynamic(const char* arg)
 {
 	config.arg = arg;
 }
@@ -640,25 +606,25 @@ void gfxd_enable(int cap)
 {
 	switch (cap)
 	{
-		case gfxd_stop_on_invalid:
-			config.stop_on_invalid = 1;
-			break;
+	case gfxd_stop_on_invalid:
+		config.stop_on_invalid = 1;
+		break;
 
-		case gfxd_stop_on_end:
-			config.stop_on_end = 1;
-			break;
+	case gfxd_stop_on_end:
+		config.stop_on_end = 1;
+		break;
 
-		case gfxd_emit_dec_color:
-			config.emit_dec_color = 1;
-			break;
+	case gfxd_emit_dec_color:
+		config.emit_dec_color = 1;
+		break;
 
-		case gfxd_emit_q_macro:
-			config.emit_q_macro = 1;
-			break;
+	case gfxd_emit_q_macro:
+		config.emit_q_macro = 1;
+		break;
 
-		case gfxd_emit_ext_macro:
-			config.emit_ext_macro = 1;
-			break;
+	case gfxd_emit_ext_macro:
+		config.emit_ext_macro = 1;
+		break;
 	}
 }
 
@@ -666,34 +632,34 @@ void gfxd_disable(int cap)
 {
 	switch (cap)
 	{
-		case gfxd_stop_on_invalid:
-			config.stop_on_invalid = 0;
-			return;
+	case gfxd_stop_on_invalid:
+		config.stop_on_invalid = 0;
+		return;
 
-		case gfxd_stop_on_end:
-			config.stop_on_end = 0;
-			return;
+	case gfxd_stop_on_end:
+		config.stop_on_end = 0;
+		return;
 
-		case gfxd_emit_dec_color:
-			config.emit_dec_color = 0;
-			break;
+	case gfxd_emit_dec_color:
+		config.emit_dec_color = 0;
+		break;
 
-		case gfxd_emit_q_macro:
-			config.emit_q_macro = 0;
-			break;
+	case gfxd_emit_q_macro:
+		config.emit_q_macro = 0;
+		break;
 
-		case gfxd_emit_ext_macro:
-			config.emit_ext_macro = 0;
-			break;
+	case gfxd_emit_ext_macro:
+		config.emit_ext_macro = 0;
+		break;
 	}
 }
 
-void gfxd_udata_set(void *ptr)
+void gfxd_udata_set(void* ptr)
 {
 	config.udata = ptr;
 }
 
-void *gfxd_udata_get(void)
+void* gfxd_udata_get(void)
 {
 	return config.udata;
 }
@@ -712,10 +678,10 @@ int gfxd_execute(void)
 		if (state.n_gfx == 0)
 			break;
 
-		gfxd_macro_t *m = &state.macro[0];
+		gfxd_macro_t* m = &state.macro[0];
 		config.ucode->combine_fn(m, state.n_gfx);
 
-		const gfxd_macro_type_t *t = &config.ucode->macro_tbl[m->id];
+		const gfxd_macro_type_t* t = &config.ucode->macro_tbl[m->id];
 		if (t->ext != 0 && config.emit_ext_macro == 0)
 		{
 			Gfx gfx = state.gfx[0];
@@ -732,9 +698,8 @@ int gfxd_execute(void)
 			break;
 		}
 
-		if (config.stop_on_end != 0
-			&& (m->id == gfxd_SPBranchList
-				|| m->id == gfxd_SPEndDisplayList))
+		if (config.stop_on_end != 0 &&
+		    (m->id == gfxd_SPBranchList || m->id == gfxd_SPEndDisplayList))
 		{
 			break;
 		}
@@ -767,7 +732,7 @@ int gfxd_macro_packets(void)
 	return config.ucode->macro_tbl[state.macro[0].id].n_gfx;
 }
 
-const void *gfxd_macro_data(void)
+const void* gfxd_macro_data(void)
 {
 	return state.gfx;
 }
@@ -777,10 +742,10 @@ int gfxd_macro_id(void)
 	return state.macro[0].id;
 }
 
-const char *gfxd_macro_name(void)
+const char* gfxd_macro_name(void)
 {
 	int id = state.macro[0].id;
-	const gfxd_macro_type_t *t = &config.ucode->macro_tbl[id];
+	const gfxd_macro_type_t* t = &config.ucode->macro_tbl[id];
 
 	if (t->prefix == NULL && t->suffix == NULL)
 	{
@@ -790,10 +755,10 @@ const char *gfxd_macro_name(void)
 	{
 		static TLOCAL char buf[32];
 
-		char *p = buf;
+		char* p = buf;
 		if (t->prefix != NULL)
 		{
-			const char *s = t->prefix;
+			const char* s = t->prefix;
 			while (*s != '\0')
 				*p++ = *s++;
 		}
@@ -802,7 +767,7 @@ const char *gfxd_macro_name(void)
 			*p++ = 's';
 		if (t->suffix != NULL)
 		{
-			const char *s = t->suffix;
+			const char* s = t->suffix;
 			while (*s != '\0')
 				*p++ = *s++;
 		}
@@ -822,7 +787,7 @@ int gfxd_arg_type(int arg_num)
 	return state.macro[0].arg[arg_num].type;
 }
 
-const char *gfxd_arg_name(int arg_num)
+const char* gfxd_arg_name(int arg_num)
 {
 	return state.macro[0].arg[arg_num].name;
 }
@@ -832,19 +797,19 @@ int gfxd_arg_fmt(int arg_num)
 	return config.ucode->arg_tbl[state.macro[0].arg[arg_num].type].fmt;
 }
 
-const gfxd_value_t *gfxd_arg_value(int arg_num)
+const gfxd_value_t* gfxd_arg_value(int arg_num)
 {
 	return &state.macro[0].arg[arg_num].value;
 }
 
-const gfxd_value_t *gfxd_value_by_type(int type, int idx)
+const gfxd_value_t* gfxd_value_by_type(int type, int idx)
 {
-	gfxd_macro_t *m = &state.macro[0];
-	const gfxd_macro_type_t *t = &config.ucode->macro_tbl[m->id];
+	gfxd_macro_t* m = &state.macro[0];
+	const gfxd_macro_type_t* t = &config.ucode->macro_tbl[m->id];
 
 	for (int i = 0; i < t->n_arg; i++)
 	{
-		gfxd_arg_t *a = &m->arg[i];
+		gfxd_arg_t* a = &m->arg[i];
 		if (a->type == type)
 		{
 			if (idx == 0)

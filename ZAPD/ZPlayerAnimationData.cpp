@@ -47,7 +47,9 @@ Declaration* ZPlayerAnimationData::DeclareVar(const std::string& prefix, const s
 	Declaration* decl =
 		parent->AddDeclarationArray(rawDataIndex, GetDeclarationAlignment(), GetRawDataSize(),
 	                                GetSourceTypeName(), name, limbRotData.size(), bodyStr);
-	decl->staticConf = staticConf;
+
+	if (decl != nullptr)
+		decl->staticConf = staticConf;
 	return decl;
 }
 

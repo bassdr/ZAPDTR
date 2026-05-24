@@ -133,8 +133,11 @@ void BuildAssetTexture(const fs::path& pngFilePath, TextureType texType, const f
 void BuildAssetBackground(const fs::path& imageFilePath, const fs::path& outPath);
 void BuildAssetBlob(const fs::path& blobFilePath, const fs::path& outPath);
 ZFileMode ParseFileMode(const std::string& buildMode, ExporterSet* exporterSet);
-int HandleExtract(ZFileMode fileMode, ExporterSet* exporterSet, std::atomic<size_t>* extractCount = nullptr, std::atomic<size_t>* totalExtract = nullptr);
-int ExtractFunc(int workerID, int fileListSize, std::string fileListItem, ZFileMode fileMode);
+int HandleExtract(ZFileMode fileMode, ExporterSet* exporterSet,
+                  std::atomic<size_t>* extractCount = nullptr,
+                  std::atomic<size_t>* totalExtract = nullptr);
+int ExtractFunc(int workerID, int fileListSize, const std::string& fileListItem,
+                ZFileMode fileMode);
 
 std::atomic<unsigned int> numWorkersLeft = 0;
 
@@ -142,7 +145,8 @@ extern const char gBuildHash[];
 
 extern void ImportExporters();
 
-extern "C" int zapd_report(int argc, char* argv[], std::atomic<size_t>* extractCount, std::atomic<size_t>* totalExtract)
+extern "C" int zapd_report(int argc, char* argv[], std::atomic<size_t>* extractCount,
+                           std::atomic<size_t>* totalExtract)
 {
 	int returnCode = 0;
 
@@ -180,22 +184,28 @@ extern "C" int zapd_report(int argc, char* argv[], std::atomic<size_t>* extractC
 
 	// We've parsed through our commands once. If an exporter exists, it's been set by now.
 	// Now we'll parse through them again but pass them on to our exporter if one is available.
-	if (exporterSet != nullptr && exporterSet->parseArgsFunc != nullptr) {
-		for (int32_t i = 2; i < argc; i++) {
+	if (exporterSet != nullptr && exporterSet->parseArgsFunc != nullptr)
+	{
+		for (int32_t i = 2; i < argc; i++)
+		{
 			exporterSet->parseArgsFunc(argc, argv, i);
 		}
 	}
 
-	if (Globals::Instance->onlyGenCustomOtr) {
- 		if (exporterSet != nullptr) {
- 			exporterSet->endProgramFunc();
- 		} else {
- 			printf("Error: No exporter set, unable to make custom otr.\n");
- 		}
+	if (Globals::Instance->onlyGenCustomOtr)
+	{
+		if (exporterSet != nullptr)
+		{
+			exporterSet->endProgramFunc();
+		}
+		else
+		{
+			printf("Error: No exporter set, unable to make custom otr.\n");
+		}
 
- 		delete g;
- 		return 0;
- 	}
+		delete g;
+		return 0;
+	}
 
 	std::string buildMode = argv[1];
 	ZFileMode fileMode = ParseFileMode(buildMode, exporterSet);
@@ -217,7 +227,8 @@ extern "C" int zapd_report(int argc, char* argv[], std::atomic<size_t>* extractC
 	if (Globals::Instance->verbosity >= VerbosityLevel::VERBOSITY_DEBUG)
 		WarningHandler::PrintWarningsDebugInfo();
 
-	if (fileMode == ZFileMode::Extract || fileMode == ZFileMode::BuildSourceFile || fileMode == ZFileMode::ExtractDirectory)
+	if (fileMode == ZFileMode::Extract || fileMode == ZFileMode::BuildSourceFile ||
+	    fileMode == ZFileMode::ExtractDirectory)
 		returnCode = HandleExtract(fileMode, exporterSet, extractCount, totalExtract);
 	else if (fileMode == ZFileMode::BuildTexture)
 		BuildAssetTexture(Globals::Instance->inputPath, Globals::Instance->texType,
@@ -234,11 +245,12 @@ extern "C" int zapd_report(int argc, char* argv[], std::atomic<size_t>* extractC
 	return returnCode;
 }
 
-extern "C" int zapd_main(int argc, char* argv[]) {
+extern "C" int zapd_main(int argc, char* argv[])
+{
 	return zapd_report(argc, argv, nullptr, nullptr);
 }
 
-int ExtractFunc(int workerID, int fileListSize, std::string fileListItem, ZFileMode fileMode)
+int ExtractFunc(int workerID, int fileListSize, const std::string& fileListItem, ZFileMode fileMode)
 {
 	bool parseSuccessful;
 
@@ -286,8 +298,7 @@ int ExtractFunc(int workerID, int fileListSize, std::string fileListItem, ZFileM
 		{
 			delete Globals::Instance->workerData[workerID]->files[i];
 			Globals::Instance->workerData[workerID]->files.erase(
-				Globals::Instance->workerData[workerID]->files.begin() +
-			                               i);
+				Globals::Instance->workerData[workerID]->files.begin() + i);
 			i--;
 		}
 
@@ -367,7 +378,8 @@ bool Parse(const fs::path& xmlFilePath, const fs::path& basePath, const fs::path
 			}
 
 			// Recursion. What can go wrong?
-			Parse(externalXmlFilePath, basePath, externalOutFilePath, ZFileMode::ExternalFile, workerID);
+			Parse(externalXmlFilePath, basePath, externalOutFilePath, ZFileMode::ExternalFile,
+			      workerID);
 		}
 		else
 		{
@@ -586,7 +598,7 @@ void Arg_ForceUnaccountedStatic([[maybe_unused]] int& i, [[maybe_unused]] char* 
 	Globals::Instance->forceUnaccountedStatic = true;
 }
 
-void Arg_SetFileListPath(int& i,  char* argv[])
+void Arg_SetFileListPath(int& i, char* argv[])
 {
 	Globals::Instance->fileListPath = argv[++i];
 }
@@ -627,20 +639,21 @@ void Arg_SetXMLMode(int& i, char* argv[])
 		// Audio Sequence (asq)
 		else if (strncmp(&xmlList[xmlListPos], "asq", curModeLen) == 0)
 			Globals::Instance->xmlExtractModes |= 1 << (int)XMLModeShift::Sequence;
-		
+
 		// We read the 3 chars for the type
 		xmlListPos += curModeLen;
-				
+
 		if (xmlList[xmlListPos] != ',' && xmlList[xmlListPos] != 0)
 			HANDLE_WARNING(
 				WarningType::Always, "Invalid Argument",
 				"XML Extract mode not separated by ','. This may have unintended side effects.");
-		
+
 		xmlListPos++;
 	}
 }
 
-int HandleExtract(ZFileMode fileMode, ExporterSet* exporterSet, std::atomic<size_t>* extractCount, std::atomic<size_t>* totalExtract)
+int HandleExtract(ZFileMode fileMode, ExporterSet* exporterSet, std::atomic<size_t>* extractCount,
+                  std::atomic<size_t>* totalExtract)
 {
 	bool procFileModeSuccess = false;
 
@@ -671,7 +684,8 @@ int HandleExtract(ZFileMode fileMode, ExporterSet* exporterSet, std::atomic<size
 					Globals::Instance->workerData[i] = new FileWorker();
 
 				numWorkersLeft = fileListSize;
-				if (totalExtract != nullptr) {
+				if (totalExtract != nullptr)
+				{
 					*totalExtract = fileListSize;
 				}
 
@@ -679,8 +693,10 @@ int HandleExtract(ZFileMode fileMode, ExporterSet* exporterSet, std::atomic<size
 				{
 					if (Globals::Instance->singleThreaded)
 					{
-						ExtractFunc(i, fileList.size(), fileList[i], fileMode);
-						if (extractCount != nullptr) {
+						std::string fileListItem = fileList[i];
+						ExtractFunc(i, fileList.size(), fileListItem, fileMode);
+						if (extractCount != nullptr)
+						{
 							*extractCount = i;
 						}
 					}

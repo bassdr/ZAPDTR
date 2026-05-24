@@ -90,7 +90,8 @@ Declaration* ZArray::DeclareVar(const std::string& prefix, const std::string& bo
 		                                GetSourceTypeName(), name, arrayCnt, bodyStr);
 	}
 
-	decl->staticConf = staticConf;
+	if (decl != nullptr)
+		decl->staticConf = staticConf;
 	return decl;
 }
 

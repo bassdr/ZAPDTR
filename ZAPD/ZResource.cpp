@@ -125,7 +125,8 @@ void ZResource::ParseXML(tinyxml2::XMLElement* reader)
 
 		name = registeredAttributes.at("Name").value;
 
-		// Disable this check for OTR file generation for now since it takes up a considerable amount of CPU time
+		// Disable this check for OTR file generation for now since it takes up a considerable
+		// amount of CPU time
 		if (!Globals::Instance->otrMode)
 		{
 			static std::regex r("[a-zA-Z_]+[a-zA-Z0-9_]*",
@@ -198,7 +199,9 @@ Declaration* ZResource::DeclareVar(const std::string& prefix, const std::string&
 	Declaration* decl =
 		parent->AddDeclaration(rawDataIndex, GetDeclarationAlignment(), GetRawDataSize(),
 	                           GetSourceTypeName(), auxName, bodyStr);
-	decl->staticConf = staticConf;
+
+	if (decl != nullptr)
+		decl->staticConf = staticConf;
 	return decl;
 }
 
@@ -300,7 +303,6 @@ void ZResource::GetSourceOutputCode([[maybe_unused]] const std::string& prefix)
 				{
 					ZVtx* vtx = (ZVtx*)arr->resList[i];
 					decl->vertexHack.push_back(vtx);
-
 				}
 			}
 		}
@@ -310,7 +312,8 @@ void ZResource::GetSourceOutputCode([[maybe_unused]] const std::string& prefix)
 	}
 }
 
-std::string ZResource::GetSourceOutputHeader([[maybe_unused]] const std::string& prefix, std::set<std::string> *nameSet)
+std::string ZResource::GetSourceOutputHeader([[maybe_unused]] const std::string& prefix,
+                                             std::set<std::string>* nameSet)
 {
 	if (Globals::Instance->otrMode && genOTRDef)
 	{
@@ -320,9 +323,10 @@ std::string ZResource::GetSourceOutputHeader([[maybe_unused]] const std::string&
 		std::string outName = parent->GetOutName();
 		std::string prefix = "";
 
-		if (GetResourceType() == ZResourceType::DisplayList || GetResourceType() == ZResourceType::Texture)
+		if (GetResourceType() == ZResourceType::DisplayList ||
+		    GetResourceType() == ZResourceType::Texture)
 		{
-			//ZDisplayList* dList = (ZDisplayList*)this;
+			// ZDisplayList* dList = (ZDisplayList*)this;
 
 			if (StringHelper::Contains(outName, "_room_"))
 			{
@@ -335,13 +339,18 @@ std::string ZResource::GetSourceOutputHeader([[maybe_unused]] const std::string&
 		if (StringHelper::Contains(outName, "_room_") ||
 		    StringHelper::Contains(outName, "_scene") ||
 		    (StringHelper::Contains(parent->GetXmlFilePath().string(), "/scenes/") ||
-		     StringHelper::Contains(parent->GetXmlFilePath().string(), "\\scenes\\"))) {
+		     StringHelper::Contains(parent->GetXmlFilePath().string(), "\\scenes\\")))
+		{
 			prefix = "scenes/shared";
 
-			// Regex for xml paths that are dungeons with unique MQ variants (only the main dungeon, not boss rooms)
-			std::regex dungeonsWithMQ(R"(((ydan)|(ddan)|(bdan)|(Bmori1)|(HIDAN)|(MIZUsin)|(jyasinzou)|(HAKAdan)|(HAKAdanCH)|(ice_doukutu)|(men)|(ganontika))\.xml)");
+			// Regex for xml paths that are dungeons with unique MQ variants (only the main dungeon,
+			// not boss rooms)
+			std::regex dungeonsWithMQ(
+				R"(((ydan)|(ddan)|(bdan)|(Bmori1)|(HIDAN)|(MIZUsin)|(jyasinzou)|(HAKAdan)|(HAKAdanCH)|(ice_doukutu)|(men)|(ganontika))\.xml)");
 
-			if (StringHelper::Contains(xmlPath, "dungeons/") && std::regex_search(xmlPath, dungeonsWithMQ)) {
+			if (StringHelper::Contains(xmlPath, "dungeons/") &&
+			    std::regex_search(xmlPath, dungeonsWithMQ))
+			{
 				prefix = "scenes/nonmq";
 			}
 		}
@@ -358,17 +367,23 @@ std::string ZResource::GetSourceOutputHeader([[maybe_unused]] const std::string&
 		else if (StringHelper::Contains(xmlPath, "text/"))
 			prefix = "text";
 
-		if (prefix != "") {
-			str += StringHelper::Sprintf("#define d%s \"__OTR__%s/%s/%s\"", name.c_str(), prefix.c_str(), outName.c_str(), nameStr.c_str());
+		if (prefix != "")
+		{
+			str += StringHelper::Sprintf("#define d%s \"__OTR__%s/%s/%s\"", name.c_str(),
+			                             prefix.c_str(), outName.c_str(), nameStr.c_str());
 		}
 		else
-			str += StringHelper::Sprintf("#define d%s \"__OTR__%s/%s\"", name.c_str(), outName.c_str(), nameStr.c_str());
+			str += StringHelper::Sprintf("#define d%s \"__OTR__%s/%s\"", name.c_str(),
+			                             outName.c_str(), nameStr.c_str());
 
-		if (nameSet && nameSet->find(name) == nameSet->end()) {
+		if (nameSet && nameSet->find(name) == nameSet->end())
+		{
 			str += StringHelper::Sprintf("\n");
-			str += StringHelper::Sprintf(R"(static const ALIGN_ASSET(2) char %s[] = d%s;)", name.c_str(), name.c_str());
+			str += StringHelper::Sprintf(R"(static const ALIGN_ASSET(2) char %s[] = d%s;)",
+			                             name.c_str(), name.c_str());
 
-			if (nameSet) {
+			if (nameSet)
+			{
 				nameSet->insert(name);
 			}
 		}
@@ -377,11 +392,13 @@ std::string ZResource::GetSourceOutputHeader([[maybe_unused]] const std::string&
 		{
 			std::string addName = "gTitleZeldaShieldLogoTex";
 			nameStr = StringHelper::Strip(StringHelper::Strip(addName, "\n"), "\r");
-			str += StringHelper::Sprintf("\n\n#define d%s \"__OTR__%s/%s/%s\"", addName.c_str(), prefix.c_str(), outName.c_str(), nameStr.c_str());
+			str += StringHelper::Sprintf("\n\n#define d%s \"__OTR__%s/%s/%s\"", addName.c_str(),
+			                             prefix.c_str(), outName.c_str(), nameStr.c_str());
 			if (nameSet && nameSet->find(addName) == nameSet->end())
 			{
 				str += StringHelper::Sprintf("\n");
-				str += StringHelper::Sprintf(R"(static const ALIGN_ASSET(2) char %s[] = d%s;)", addName.c_str(), addName.c_str());
+				str += StringHelper::Sprintf(R"(static const ALIGN_ASSET(2) char %s[] = d%s;)",
+				                             addName.c_str(), addName.c_str());
 
 				if (nameSet)
 				{
